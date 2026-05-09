@@ -1,0 +1,1740 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartPOS - Kiyosu Cafe</title>
+  
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { 
+      font-family: 'DM Sans', sans-serif; 
+    }
+    .nav-btn.active { 
+      background: #1B4332; 
+      color: #fff; 
+    }
+    .nav-btn { 
+      transition: all 0.2s; 
+    }
+    .screen { 
+      display: none; 
+      animation: fadeIn 0.3s ease; 
+    }
+    .screen.active { 
+      display: block; 
+    }
+    @keyframes fadeIn { 
+      from { opacity: 0; transform: translateY(6px); } 
+      to { opacity: 1; transform: translateY(0); } 
+    }
+    .menu-card:hover { 
+      transform: translateY(-2px); 
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1); 
+    }
+    .menu-card { 
+      transition: all 0.2s; 
+    }
+    .alert-pulse { 
+      animation: pulse 2s infinite; 
+    }
+    @keyframes pulse { 
+      0%, 100% { opacity: 1; } 
+      50% { opacity: 0.6; } 
+    }
+    body { 
+      box-sizing: border-box; 
+    }
+    ::-webkit-scrollbar { 
+      width: 6px; 
+    }
+    ::-webkit-scrollbar-thumb { 
+      background: #cbd5e1; 
+      border-radius: 10px; 
+    }
+  </style>
+</head>
+<body class="h-full bg-[#F6F4F0] overflow-hidden">
+  <div id="app" class="h-full w-full flex flex-col">
+    
+    <header class="bg-[#1B4332] text-white px-6 py-3 flex items-center justify-between shrink-0 shadow-md z-20 relative">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-[#D4A574] rounded-lg flex items-center justify-center font-bold text-[#1B4332] text-sm">S</div>
+        <h1 class="text-lg font-bold">SmartPOS</h1>
+        <span class="text-sm opacity-70 ml-2">Kiyosu Cafe</span>
+      </div>
+      <div class="flex items-center gap-4 text-sm relative">
+        <span id="clock" class="font-medium"></span>
+        
+        <div class="relative" id="profile-container">
+          <button id="profile-btn" onclick="toggleProfileMenu()" class="w-8 h-8 bg-[#2D6A4F] hover:bg-[#245741] transition rounded-full flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-white/50">
+            <i data-lucide="user" class="w-4 h-4"></i>
+          </button>
+          <div id="profile-dropdown" class="absolute right-0 mt-3 w-48 bg-white rounded-xl shadow-xl border border-gray-100 hidden flex-col overflow-hidden z-50 transform origin-top-right transition-all">
+            <button class="px-4 py-3 text-left text-sm hover:bg-gray-50 text-gray-700 font-medium border-b border-gray-100 flex items-center gap-2">
+              <i data-lucide="user-circle" class="w-4 h-4"></i> Profil
+            </button>
+            <button onclick="openMenuList()" class="px-4 py-3 text-left text-sm hover:bg-gray-50 text-[#1B4332] font-bold flex items-center gap-2">
+              <i data-lucide="list" class="w-4 h-4"></i> List Menu
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+    
+    <div class="flex flex-1 overflow-hidden relative z-10">
+      
+      <nav class="w-20 bg-white border-r border-gray-200 flex flex-col items-center py-4 gap-2 shrink-0 z-10">
+        <button class="nav-btn active w-14 h-14 rounded-xl flex flex-col items-center justify-center text-xs gap-1" data-screen="dashboard"> 
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i> 
+          <span class="text-[10px]">Home</span> 
+        </button> 
+        <button class="nav-btn w-14 h-14 rounded-xl flex flex-col items-center justify-center text-xs gap-1 text-gray-500" data-screen="pos"> 
+          <i data-lucide="shopping-cart" class="w-5 h-5"></i> 
+          <span class="text-[10px]">POS</span> 
+        </button> 
+        <button class="nav-btn w-14 h-14 rounded-xl flex flex-col items-center justify-center text-xs gap-1 text-gray-500" data-screen="inventory"> 
+          <i data-lucide="package" class="w-5 h-5"></i> 
+          <span class="text-[10px]">Stock</span> 
+        </button> 
+        <button class="nav-btn w-14 h-14 rounded-xl flex flex-col items-center justify-center text-xs gap-1 text-gray-500" data-screen="refund"> 
+          <i data-lucide="rotate-ccw" class="w-5 h-5"></i> 
+          <span class="text-[10px]">Refund</span> 
+        </button>
+      </nav>
+
+      <main class="flex-1 overflow-y-auto p-6 relative">
+        
+        <div id="screen-dashboard" class="screen active">
+          <h2 class="text-2xl font-bold text-[#1B4332] mb-5">Dashboard</h2>
+          
+          <div class="grid grid-cols-3 gap-4 mb-6">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+              <p class="text-sm text-gray-500">Pendapatan Hari Ini</p>
+              <p class="text-2xl font-bold text-[#1B4332] mt-1" id="stat-revenue">Rp 0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+              <p class="text-sm text-gray-500">Total Pesanan</p>
+              <p class="text-2xl font-bold text-[#1B4332] mt-1" id="stat-orders">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+              <p class="text-sm text-gray-500">Rata-rata Pesanan</p>
+              <p class="text-2xl font-bold text-[#1B4332] mt-1" id="stat-avg">Rp 0</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm mb-6 border border-gray-100">
+            <h3 class="font-semibold text-[#1B4332] mb-4">Grafik Penjualan 7 Hari Terakhir (Real Data)</h3>
+            <div class="relative w-full h-64">
+              <canvas id="salesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+            <h3 class="font-semibold text-[#1B4332] mb-3 flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 alert-pulse"></i> Smart Alerts (Real-time Stock)
+            </h3>
+            <div class="space-y-3" id="smart-alerts-container"></div>
+          </div>
+        </div>
+
+        <div id="screen-pos" class="screen h-full">
+          <div class="flex gap-5 h-full">
+            
+            <div class="flex-1 flex flex-col h-full">
+              <div class="flex items-center justify-between mb-4">
+                <div class="flex gap-2" id="category-filters">
+                  <button class="cat-btn active px-4 py-2 bg-[#1B4332] text-white text-sm rounded-xl shadow-sm" data-cat="All">All</button> 
+                  <button class="cat-btn px-4 py-2 bg-white border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50 transition" data-cat="Coffee">Coffee</button>
+                  <button class="cat-btn px-4 py-2 bg-white border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50 transition" data-cat="Drink">Drink</button>
+                  <button class="cat-btn px-4 py-2 bg-white border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50 transition" data-cat="Food">Food</button> 
+                  <button class="cat-btn px-4 py-2 bg-white border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50 transition" data-cat="Dessert">Dessert</button>
+                  <button class="cat-btn px-4 py-2 bg-white border border-gray-200 text-gray-600 text-sm rounded-xl hover:bg-gray-50 transition" data-cat="Snack">Snack</button>
+                </div>
+                <div class="relative w-64">
+                  <i data-lucide="search" class="absolute left-3 top-2.5 w-4 h-4 text-gray-400"></i>
+                  <input type="text" id="search-menu" placeholder="Cari menu..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-[#1B4332] text-sm shadow-sm">
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-4 gap-4 overflow-y-auto pb-20 pr-2" id="menu-grid"></div>
+            </div>
+            
+            <div class="w-96 bg-white rounded-2xl p-5 shadow-sm flex flex-col shrink-0 h-[calc(100vh-120px)] border border-gray-100">
+              <h3 class="font-bold text-[#1B4332] mb-1">Keranjang Pesanan</h3>
+              <div class="text-xs text-gray-400 mb-4 pb-3 border-b">Table #4 • Dine-in</div>
+              <div id="cart-items" class="flex-1 overflow-y-auto space-y-3 pr-2"></div>
+              <div class="border-t border-dashed pt-4 mt-2">
+                <div class="flex justify-between font-bold text-xl text-[#1B4332] mb-4">
+                  <span>Total</span><span id="cart-total">Rp 0</span>
+                </div>
+                <button onclick="processPay()" id="btn-pay" class="w-full bg-[#D4A574] hover:bg-[#c4956a] text-white font-bold py-3.5 rounded-xl transition shadow-md disabled:opacity-50">
+                  Pay Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="screen-inventory" class="screen">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-2xl font-bold text-[#1B4332]">Inventory (Stock Management)</h2>
+            <button onclick="openModal('modal-add-item')" class="bg-[#1B4332] hover:bg-[#143728] transition text-white px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Stock
+            </button>
+          </div>
+          
+          <div class="mb-6">
+            <h3 class="text-lg font-bold text-[#1B4332] mb-3 flex items-center gap-2"><i data-lucide="box" class="w-5 h-5"></i> Stock Produk Jadi (Manual)</h3>
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-left text-gray-500 border-b">
+                  <tr>
+                    <th class="px-5 py-4 w-1/3">Nama Produk</th>
+                    <th class="px-5 py-4 w-1/4">Kategori</th>
+                    <th class="px-5 py-4 w-1/4">Sisa Stock</th>
+                    <th class="px-5 py-4">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-produk" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-lg font-bold text-[#D4A574] mb-3 flex items-center gap-2"><i data-lucide="wheat" class="w-5 h-5"></i> Stock Bahan Baku (Auto-Deduct)</h3>
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-left text-gray-500 border-b">
+                  <tr>
+                    <th class="px-5 py-4 w-1/3">Nama Bahan</th>
+                    <th class="px-5 py-4 w-1/4">Kategori</th>
+                    <th class="px-5 py-4 w-1/4">Sisa Stock</th>
+                    <th class="px-5 py-4">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-bahan" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="screen-refund" class="screen">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-2xl font-bold text-[#1B4332]">Refund Management</h2>
+            <button onclick="openModal('modal-confirm-refund')" class="bg-red-500 hover:bg-red-600 transition text-white px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 shadow-sm">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Add Refund
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 text-left text-gray-500 border-b">
+                <tr>
+                  <th class="px-5 py-4">Order ID</th>
+                  <th class="px-5 py-4">Waktu</th>
+                  <th class="px-5 py-4">Total Awal</th>
+                  <th class="px-5 py-4">Catatan Refund</th>
+                  <th class="px-5 py-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="refund-table" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <div id="modal-receipt" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-96 shadow-2xl flex flex-col">
+      <h3 class="font-bold text-center text-lg text-gray-800 border-b pb-3 mb-4">Struk Sementara</h3>
+      <div id="receipt-content" class="flex-1 space-y-2 text-sm text-gray-600 mb-6"></div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('modal-receipt')" class="flex-1 py-3 border border-gray-200 rounded-xl font-medium text-gray-600 hover:bg-gray-50 transition">Batal</button>
+        <button onclick="confirmPayment()" class="flex-1 py-3 bg-[#1B4332] hover:bg-[#143728] text-white rounded-xl font-medium shadow-md transition">Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-success" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] hidden backdrop-blur-sm">
+    <div class="bg-white rounded-3xl p-8 w-80 shadow-2xl flex flex-col items-center text-center transform transition-all scale-100">
+      <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
+        <i data-lucide="check-circle-2" class="w-12 h-12 text-green-600"></i>
+      </div>
+      <h3 class="font-bold text-xl text-gray-800 mb-1">Payment Success</h3>
+      <p id="success-amount" class="text-2xl font-black text-[#1B4332] mb-6">Rp 0</p>
+      <button onclick="closeSuccess()" class="w-full py-3 bg-gray-100 text-gray-800 rounded-xl font-medium hover:bg-gray-200 transition">Selesai</button>
+    </div>
+  </div>
+
+  <div id="modal-list-menu" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-[850px] h-[80vh] shadow-2xl flex flex-col">
+      <div class="flex justify-between items-center mb-4 border-b pb-3">
+        <h3 class="font-bold text-xl text-[#1B4332] flex items-center gap-2">
+          <i data-lucide="list" class="w-6 h-6"></i> List Menu Kafe
+        </h3>
+        <div class="flex items-center gap-3">
+          <button onclick="openAddMenuModal()" class="bg-[#D4A574] hover:bg-[#c4956a] transition text-white px-4 py-2 rounded-xl text-sm font-bold shadow-md flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> TAMBAH MENU
+          </button>
+          <button onclick="closeModal('modal-list-menu')" class="text-gray-400 hover:text-gray-600 bg-gray-100 p-2 rounded-full transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto pr-2">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-left text-gray-500 sticky top-0 z-10">
+            <tr>
+              <th class="px-4 py-3 w-1/3">Nama Menu</th>
+              <th class="px-4 py-3">Kategori</th>
+              <th class="px-4 py-3">Harga</th>
+              <th class="px-4 py-3 w-1/3">Bahan / Resep Detail</th>
+            </tr>
+          </thead>
+          <tbody id="management-menu-table" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-menu" class="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] hidden backdrop-blur-md">
+    <div class="bg-white rounded-2xl p-6 w-[550px] shadow-2xl max-h-[95vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-4 border-b pb-2 sticky top-0 bg-white z-10">
+        <h3 class="font-bold text-lg text-[#1B4332]">Tambah Menu Baru</h3>
+        <button onclick="closeModal('modal-add-menu')" class="text-gray-400 hover:text-gray-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Nama Menu</label>
+          <input type="text" id="new-menu-name" placeholder="Misal: Caramel Macchiato" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] transition">
+        </div>
+        <div class="flex gap-4">
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Kategori</label>
+            <select id="new-menu-cat" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] bg-white transition">
+              <option value="Coffee">Coffee</option>
+              <option value="Drink">Drink</option>
+              <option value="Food">Food</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Snack">Snack</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Harga (Rp)</label>
+            <input type="number" id="new-menu-price" placeholder="25000" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] transition">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-2">Bahan Baku yang Digunakan (Konversi Otomatis)</label>
+          <div id="new-menu-ingredients" class="max-h-56 overflow-y-auto bg-gray-50 p-3 rounded-xl border border-gray-200 grid grid-cols-1 gap-2"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Upload Gambar Menu</label>
+          <input type="file" id="new-menu-image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#1B4332]/10 file:text-[#1B4332] transition">
+        </div>
+        <button onclick="submitAddMenu()" class="w-full py-3 mt-4 bg-[#1B4332] hover:bg-[#143728] transition text-white rounded-xl font-bold shadow-md">TAMBAHKAN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-add-item" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-[450px] shadow-2xl">
+      <div class="flex justify-between items-center mb-4 border-b pb-2">
+        <h3 class="font-bold text-lg text-[#1B4332]">Tambah Stok Baru</h3>
+        <button onclick="closeModal('modal-add-item')" class="text-gray-400 hover:text-gray-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Nama Item (Bahan / Produk)</label>
+          <input type="text" id="add-item-name" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] transition">
+        </div>
+        <div class="flex gap-3">
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Tipe Stok</label>
+            <select id="add-item-type" class="w-full border rounded-xl px-3 py-2 text-sm outline-none bg-white font-medium text-[#1B4332] transition">
+              <option value="Bahan Baku">Bahan Baku (Raw)</option>
+              <option value="Produk Jadi">Produk Jadi (Ready)</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Kategori (Opsional)</label>
+            <input type="text" id="add-item-cat" placeholder="Susu / Pastry" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] transition">
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Jenis Unit Penyimpanan</label>
+            <select id="add-item-unit" class="w-full border rounded-xl px-3 py-2 text-sm outline-none bg-white transition">
+              <option value="Kg">Kg</option>
+              <option value="L">L</option>
+              <option value="Pcs">Pcs</option>
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs font-medium text-gray-500 mb-1">Stok Awal</label>
+            <input type="number" id="add-item-qty" value="0" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-[#1B4332] transition">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Upload Gambar (Lokal)</label>
+          <input type="file" id="add-item-image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#1B4332]/10 file:text-[#1B4332] transition">
+        </div>
+        <button onclick="submitAddItem()" class="w-full py-3 mt-2 bg-[#1B4332] text-white rounded-xl font-bold shadow-md hover:bg-[#143728] transition">TAMBAH KE GUDANG</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-view-image" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden backdrop-blur-sm" onclick="closeModal('modal-view-image')">
+    <div class="bg-white p-2 rounded-2xl shadow-2xl relative" onclick="event.stopPropagation()">
+      <button onclick="closeModal('modal-view-image')" class="absolute -top-3 -right-3 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <img id="view-image-src" src="" class="w-80 h-80 object-cover rounded-xl" alt="Image">
+      <p id="view-image-title" class="text-center font-bold text-gray-800 mt-3 mb-1"></p>
+    </div>
+  </div>
+
+  <div id="modal-update-stock" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-80 shadow-2xl">
+      <h3 class="font-bold text-lg text-[#1B4332] mb-1">Update Stock Manual</h3>
+      <p id="update-stock-name" class="text-sm text-gray-500 mb-4"></p>
+      <div class="flex items-center gap-3 mb-6">
+        <input type="number" id="update-stock-val" step="0.01" class="flex-1 border border-gray-300 rounded-xl px-4 py-2 text-center text-lg focus:border-[#1B4332] outline-none transition">
+        <span id="update-stock-unit" class="font-medium text-gray-600 w-10"></span>
+      </div>
+      <input type="hidden" id="update-stock-id">
+      <div class="flex gap-2">
+        <button onclick="closeModal('modal-update-stock')" class="flex-1 py-2.5 border rounded-xl text-sm font-medium hover:bg-gray-50 transition">Batal</button>
+        <button onclick="saveUpdateStock()" class="flex-1 py-2.5 bg-[#1B4332] text-white rounded-xl text-sm font-medium hover:bg-[#143728] transition">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-confirm-refund" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-80 shadow-2xl relative text-center">
+      <button onclick="closeModal('modal-confirm-refund')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 mt-2">
+        <i data-lucide="alert-circle" class="w-8 h-8 text-red-600"></i>
+      </div>
+      <h3 class="font-bold text-xl text-gray-800 mb-6">APAKAH ANDA YAKIN?</h3>
+      <div class="flex gap-3">
+        <button onclick="closeModal('modal-confirm-refund')" class="flex-1 py-2.5 border rounded-xl font-medium text-gray-600 hover:bg-gray-50 transition">Batal</button>
+        <button onclick="proceedToReceiptSelection()" class="flex-1 py-2.5 bg-red-600 text-white rounded-xl font-medium shadow-md hover:bg-red-700 transition">Yakin</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-select-receipt" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-[500px] shadow-2xl flex flex-col h-[80vh]">
+      <div class="flex justify-between items-center mb-4 border-b pb-3">
+        <h3 class="font-bold text-lg text-gray-800">Pilih Struk</h3>
+        <button onclick="closeModal('modal-select-receipt')" class="text-gray-400 hover:text-gray-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-red-500 font-medium mb-3">*Hanya pesanan di bawah 4 jam yang bisa di-refund</p>
+      <div id="receipt-list-container" class="flex-1 overflow-y-auto space-y-2 pr-2"></div>
+    </div>
+  </div>
+
+  <div id="modal-refund-detail" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+    <div class="bg-white rounded-2xl p-6 w-[450px] shadow-2xl flex flex-col">
+      <div class="flex justify-between items-center mb-4 border-b pb-3">
+        <h3 id="refund-detail-title" class="font-bold text-lg text-[#1B4332]">Detail Refund</h3>
+        <button onclick="closeModal('modal-refund-detail')" class="text-gray-400 hover:text-gray-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-gray-500 mb-2 font-medium">Pilih jumlah item yang ingin dikembalikan:</p>
+      <div id="refund-item-list" class="max-h-60 overflow-y-auto space-y-2 mb-4 pr-1"></div>
+      <div class="mb-5">
+        <label class="block text-xs font-medium text-gray-500 mb-1">Catatan / Alasan Refund <span class="text-red-500">*</span></label>
+        <textarea id="refund-note" rows="3" placeholder="Contoh: Salah input pesanan..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-[#1B4332] outline-none resize-none transition"></textarea>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('modal-refund-detail')" class="flex-1 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition">Batal</button>
+        <button onclick="submitRefund()" class="flex-1 py-3 bg-red-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-red-700 transition">Proses Refund</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ----------------------------------------------------
+    // 1. SYSTEM NAVIGATION & CORE
+    // ----------------------------------------------------
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => { 
+          b.classList.remove('active'); 
+          b.classList.add('text-gray-500'); 
+        });
+        btn.classList.add('active'); 
+        btn.classList.remove('text-gray-500');
+        
+        document.querySelectorAll('.screen').forEach(s => {
+          s.classList.remove('active');
+        });
+        document.getElementById('screen-' + btn.dataset.screen).classList.add('active');
+        document.getElementById('profile-dropdown').classList.add('hidden');
+      });
+    });
+
+    function updateClock() {
+      const now = new Date(); 
+      document.getElementById('clock').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    updateClock(); 
+    setInterval(updateClock, 60000);
+
+    function openModal(id) { 
+      document.getElementById(id).classList.remove('hidden'); 
+    }
+    function closeModal(id) { 
+      document.getElementById(id).classList.add('hidden'); 
+    }
+
+    function getDaysAgo(days) {
+      let d = new Date();
+      d.setDate(d.getDate() - days);
+      return d;
+    }
+
+    // ----------------------------------------------------
+    // 2. DATA DUMMY ORDER (Otomatis Generate 6 Hari Terakhir)
+    // ----------------------------------------------------
+    let orderHistory = [];
+
+    for (let i = 1; i <= 6; i++) {
+      let pastDate = getDaysAgo(i);
+      let isWeekend = (pastDate.getDay() === 0 || pastDate.getDay() === 6);
+      
+      let minRev = isWeekend ? 3500000 : 2000000;
+      let maxRev = isWeekend ? 5000000 : 3500000;
+      let targetRev = Math.floor(Math.random() * (maxRev - minRev + 1)) + minRev;
+      
+      let qtyKopi = Math.floor((targetRev * 0.6) / 25000); 
+      let qtyMakanan = Math.floor((targetRev * 0.4) / 45000); 
+      let totalRev = (qtyKopi * 25000) + (qtyMakanan * 45000);
+
+      orderHistory.push({
+        id: '#ORD' + Math.floor(Math.random() * 9000 + 1000),
+        time: pastDate,
+        total: totalRev,
+        status: 'Success',
+        refundNote: '-',
+        cartDetail: [
+          { 
+            name: 'Flat White', 
+            price: 25000, 
+            qty: qtyKopi, 
+            refundQty: 0,
+            ingredients: [
+              { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+              { invId: 3, name: 'Oat Milk', qty: 150, unit: 'Ml' },
+              { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+            ]
+          },
+          { 
+            name: 'Spaghetti Carbonara', 
+            price: 45000, 
+            qty: qtyMakanan, 
+            refundQty: 0,
+            ingredients: [
+              { invId: 23, name: 'Spaghetti', qty: 150, unit: 'Gram' },
+              { invId: 24, name: 'Saus Carbonara', qty: 100, unit: 'Ml' },
+              { invId: 19, name: 'Daging Ayam', qty: 50, unit: 'Gram' }
+            ]
+          }
+        ]
+      });
+    }
+
+    orderHistory.unshift(
+      { id: '#ORD9012', time: new Date(Date.now() - 1 * 60 * 60 * 1000), total: 45000, status: 'Success', refundNote: '-',
+        cartDetail: [
+          { name: 'Flat White', price: 25000, qty: 1, refundQty: 0, ingredients: [{ invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' }, { invId: 3, name: 'Oat Milk', qty: 150, unit: 'Ml' }, { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }] }, 
+          { name: 'Butter Croissant', price: 20000, qty: 1, refundQty: 0, ingredients: [{ invId: 33, name: 'Croissant (Siap Jual)', qty: 1, unit: 'Pcs' }] }
+        ] 
+      },
+      { id: '#ORD2245', time: new Date(Date.now() - 3 * 60 * 60 * 1000), total: 85000, status: 'Success', refundNote: '-',
+        cartDetail: [
+          { name: 'Chicken Katsu Curry', price: 40000, qty: 1, refundQty: 0, ingredients: [{ invId: 17, name: 'Beras Premium', qty: 200, unit: 'Gram' }, { invId: 19, name: 'Daging Ayam', qty: 100, unit: 'Gram' }, { invId: 22, name: 'Bumbu Curry', qty: 50, unit: 'Gram' }, { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }] }, 
+          { name: 'Lychee Tea', price: 25000, qty: 1, refundQty: 0, ingredients: [{ invId: 11, name: 'Teh Hitam', qty: 5, unit: 'Gram' }, { invId: 12, name: 'Sirup Lychee', qty: 30, unit: 'Ml' }, { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }] }, 
+          { name: 'Kentang Goreng', price: 20000, qty: 1, refundQty: 0, ingredients: [{ invId: 27, name: 'Kentang Goreng Beku', qty: 200, unit: 'Gram' }, { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }] }
+        ] 
+      }
+    );
+
+    // ----------------------------------------------------
+    // 3. DASHBOARD LOGIC (LINE CHART.JS)
+    // ----------------------------------------------------
+    let salesChartInstance = null;
+
+    function updateDashboard() {
+      const todayStr = new Date().toDateString();
+      let todayOrdersCount = 0;
+      let todayRevenue = 0;
+
+      let chartData = [];
+      const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']; 
+      
+      for (let i = 6; i >= 0; i--) {
+        let d = getDaysAgo(i);
+        chartData.push({
+          dateStr: d.toDateString(),
+          label: i === 0 ? 'Hari Ini' : dayNames[d.getDay()],
+          total: 0
+        });
+      }
+
+      orderHistory.forEach(order => {
+        let actualRevenue = 0;
+        order.cartDetail.forEach(item => {
+          actualRevenue += (item.qty - item.refundQty) * item.price;
+        });
+
+        const orderDateStr = order.time.toDateString();
+
+        if (orderDateStr === todayStr && actualRevenue > 0) {
+          todayOrdersCount++;
+          todayRevenue += actualRevenue;
+        }
+
+        let chartDay = chartData.find(d => d.dateStr === orderDateStr);
+        if (chartDay) {
+          chartDay.total += actualRevenue;
+        }
+      });
+
+      document.getElementById('stat-revenue').textContent = 'Rp ' + todayRevenue.toLocaleString('id-ID');
+      document.getElementById('stat-orders').textContent = todayOrdersCount;
+      let avg = todayOrdersCount > 0 ? Math.round(todayRevenue / todayOrdersCount) : 0;
+      document.getElementById('stat-avg').textContent = 'Rp ' + avg.toLocaleString('id-ID');
+
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      if (salesChartInstance) salesChartInstance.destroy();
+
+      salesChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: chartData.map(d => d.label),
+          datasets: [{
+            label: 'Pendapatan Harian',
+            data: chartData.map(d => d.total),
+            borderColor: '#1B4332',
+            backgroundColor: 'rgba(27, 67, 50, 0.1)',
+            borderWidth: 3,
+            pointBackgroundColor: '#D4A574',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: '#D4A574',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.8)',
+              padding: 12,
+              titleFont: { family: "'DM Sans', sans-serif", size: 13 },
+              bodyFont: { family: "'DM Sans', sans-serif", size: 14, weight: 'bold' },
+              callbacks: {
+                label: function(context) { return 'Rp ' + context.parsed.y.toLocaleString('id-ID'); }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { borderDash: [4, 4], color: '#f3f4f6' },
+              ticks: {
+                font: { family: "'DM Sans', sans-serif" },
+                callback: function(value) {
+                  if (value === 0) return '0';
+                  return 'Rp ' + (value / 1000000) + ' Jt';
+                }
+              }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: "'DM Sans', sans-serif", weight: 'bold' } }
+            }
+          }
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    // 4. PROFILE & MENU MANAGEMENT LOGIC
+    // ----------------------------------------------------
+    function toggleProfileMenu() { 
+      document.getElementById('profile-dropdown').classList.toggle('hidden'); 
+    }
+    
+    document.addEventListener('click', (e) => { 
+      if (!document.getElementById('profile-container').contains(e.target)) {
+        document.getElementById('profile-dropdown').classList.add('hidden'); 
+      }
+    });
+
+    function openMenuList() { 
+      document.getElementById('profile-dropdown').classList.add('hidden'); 
+      renderMenuManagementList(); 
+      openModal('modal-list-menu'); 
+    }
+
+    function openAddMenuModal() {
+      const ingContainer = document.getElementById('new-menu-ingredients'); 
+      ingContainer.innerHTML = '';
+      
+      if(inventory.length === 0) { 
+        ingContainer.innerHTML = '<span class="text-xs text-red-500 italic">Stok kosong. Tambah inventory dulu!</span>'; 
+      } else {
+        inventory.forEach(inv => {
+          let displayUnit = inv.unit === 'Kg' ? 'Gram' : (inv.unit === 'L' ? 'Ml' : 'Pcs');
+          ingContainer.innerHTML += `
+            <div class="flex flex-col gap-2 p-3 bg-white rounded-xl border border-gray-100 shadow-sm transition hover:border-[#1B4332]/30">
+              <label class="flex items-center gap-3 text-sm text-gray-800 cursor-pointer font-bold">
+                <input type="checkbox" id="ing-cb-${inv.id}" value="${inv.id}" onchange="toggleIngInput(${inv.id})" class="w-4 h-4 text-[#1B4332] rounded focus:ring-[#1B4332]"> 
+                ${inv.name} <span class="text-xs font-normal text-gray-400">(${inv.type})</span>
+              </label>
+              <div id="ing-qty-div-${inv.id}" class="hidden flex items-center gap-3 pl-7 mt-1">
+                <div class="flex items-center gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200">
+                  <button type="button" onclick="changeIngQty(${inv.id}, -10)" class="w-8 h-8 flex items-center justify-center bg-white border border-gray-200 rounded-md font-bold text-gray-700 hover:bg-gray-100 transition">-</button>
+                  <input type="number" id="ing-input-${inv.id}" value="0" min="0" class="w-16 text-center text-sm font-bold text-gray-800 bg-transparent outline-none appearance-none">
+                  <button type="button" onclick="changeIngQty(${inv.id}, 10)" class="w-8 h-8 flex items-center justify-center bg-[#1B4332] text-white rounded-md font-bold hover:bg-[#143728] transition">+</button>
+                </div>
+                <span class="text-xs font-bold text-[#D4A574] bg-orange-50 px-2 py-1 rounded-md border border-orange-100">${displayUnit}</span>
+              </div>
+            </div>
+          `;
+        });
+      }
+      openModal('modal-add-menu');
+    }
+
+    function toggleIngInput(id) {
+      const cb = document.getElementById(`ing-cb-${id}`); 
+      const div = document.getElementById(`ing-qty-div-${id}`);
+      if(cb.checked) div.classList.remove('hidden'); else div.classList.add('hidden');
+    }
+
+    function changeIngQty(id, delta) {
+      const input = document.getElementById(`ing-input-${id}`); 
+      let val = parseInt(input.value) || 0; val += delta; if(val < 0) val = 0; input.value = val;
+    }
+
+    function submitAddMenu() {
+      const name = document.getElementById('new-menu-name').value;
+      const cat = document.getElementById('new-menu-cat').value;
+      const price = parseInt(document.getElementById('new-menu-price').value); 
+      const fileInput = document.getElementById('new-menu-image');
+      
+      if(!name || isNaN(price)) return alert("Nama dan Harga wajib diisi dengan benar!");
+
+      let selectedIngredients = [];
+      document.querySelectorAll('input[type="checkbox"][id^="ing-cb-"]:checked').forEach(cb => {
+        let invId = parseInt(cb.value); 
+        let qty = parseFloat(document.getElementById(`ing-input-${invId}`).value) || 0;
+        let invItem = inventory.find(i => i.id === invId); 
+        let recipeUnit = invItem.unit === 'Kg' ? 'Gram' : (invItem.unit === 'L' ? 'Ml' : 'Pcs');
+        if(qty > 0) selectedIngredients.push({ invId: invId, name: invItem.name, qty: qty, unit: recipeUnit });
+      });
+
+      let imgSrc = 'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=300&h=300&fit=crop';
+      if (fileInput.files && fileInput.files[0]) imgSrc = URL.createObjectURL(fileInput.files[0]);
+
+      menuData.push({ id: Date.now(), name: name, price: price, category: cat, img: imgSrc, ingredients: selectedIngredients });
+      
+      alert(`Menu ${name} berhasil ditambahkan!`); 
+      closeModal('modal-add-menu');
+      
+      document.getElementById('new-menu-name').value = ''; 
+      document.getElementById('new-menu-price').value = ''; 
+      fileInput.value = '';
+      
+      renderMenuManagementList(); 
+      renderMenu(); 
+    }
+
+    function renderMenuManagementList() {
+      const tbody = document.getElementById('management-menu-table'); 
+      tbody.innerHTML = '';
+      
+      menuData.forEach(m => {
+        let ingText = '-';
+        if (m.ingredients && m.ingredients.length > 0) {
+          ingText = m.ingredients.map(i => `<span class="bg-gray-100 text-gray-600 px-2 py-1 rounded-md mr-1 mb-1 inline-block border">${i.name} (${i.qty} ${i.unit})</span>`).join('');
+        }
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 border-b border-gray-50 transition">
+            <td class="px-4 py-3 font-bold text-[#1B4332] flex items-center gap-3">
+              <img src="${m.img}" onerror="this.onerror=null; this.src='https://placehold.co/300x300/1B4332/FFF?text=Kiyosu+Menu';" class="w-10 h-10 rounded-lg object-cover bg-gray-200"> 
+              ${m.name}
+            </td>
+            <td class="px-4 py-3 text-gray-500">${m.category}</td>
+            <td class="px-4 py-3 font-bold text-[#D4A574]">Rp ${m.price.toLocaleString('id-ID')}</td>
+            <td class="px-4 py-3 text-xs leading-relaxed">${ingText}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // ----------------------------------------------------
+    // 5. MASSIVE INVENTORY DATA (37 Items)
+    // ----------------------------------------------------
+    let inventory = [
+      // Kopi & Powder (Kg)
+      { id: 1, name: 'Biji Kopi Arabica', type: 'Bahan Baku', cat: 'Raw', stock: 10, unit: 'Kg', img: 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=300&h=300&fit=crop' },
+      { id: 8, name: 'Matcha Powder', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1582785514695-171cb61d9a5b?w=300&h=300&fit=crop' },
+      { id: 9, name: 'Taro Powder', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=300&h=300&fit=crop' },
+      { id: 10, name: 'Red Velvet Powder', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=300&h=300&fit=crop' },
+      { id: 11, name: 'Teh Hitam', type: 'Bahan Baku', cat: 'Raw', stock: 3, unit: 'Kg', img: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=300&h=300&fit=crop' },
+      { id: 16, name: 'Bubuk Coklat', type: 'Bahan Baku', cat: 'Raw', stock: 3, unit: 'Kg', img: 'https://images.unsplash.com/photo-1610444390558-292fb23ea397?w=300&h=300&fit=crop' },
+      
+      // Liquid (L)
+      { id: 2, name: 'Susu Segar', type: 'Bahan Baku', cat: 'Susu', stock: 20, unit: 'L', img: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=300&h=300&fit=crop' },
+      { id: 3, name: 'Oat Milk', type: 'Bahan Baku', cat: 'Susu', stock: 10, unit: 'L', img: 'https://images.unsplash.com/photo-1628049615566-6b22eb8bf68c?w=300&h=300&fit=crop' },
+      { id: 4, name: 'Gula Aren Cair', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1616641571217-1fddfbac2c8f?w=300&h=300&fit=crop' },
+      { id: 5, name: 'Sirup Karamel', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1558369178-5749c6d3bc01?w=300&h=300&fit=crop' },
+      { id: 6, name: 'Sirup Vanilla', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1558369178-5749c6d3bc01?w=300&h=300&fit=crop' },
+      { id: 7, name: 'Sirup Hazelnut', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1558369178-5749c6d3bc01?w=300&h=300&fit=crop' },
+      { id: 12, name: 'Sirup Lychee', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1558369178-5749c6d3bc01?w=300&h=300&fit=crop' },
+      { id: 13, name: 'Sirup Lemon', type: 'Bahan Baku', cat: 'Sirup', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1558369178-5749c6d3bc01?w=300&h=300&fit=crop' },
+      
+      // Packaging (Pcs)
+      { id: 14, name: 'Cup Kertas 12oz', type: 'Bahan Baku', cat: 'Packaging', stock: 500, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1587847496660-844c8c773919?w=300&h=300&fit=crop' },
+      { id: 15, name: 'Cup Plastik 14oz', type: 'Bahan Baku', cat: 'Packaging', stock: 500, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1554316932-d8519d5c3dc0?w=300&h=300&fit=crop' },
+      
+      // Food Raw Materials (Kg)
+      { id: 17, name: 'Beras Premium', type: 'Bahan Baku', cat: 'Raw', stock: 25, unit: 'Kg', img: 'https://images.unsplash.com/photo-1586201375761-83865001e8ac?w=300&h=300&fit=crop' },
+      { id: 19, name: 'Daging Ayam', type: 'Bahan Baku', cat: 'Raw', stock: 15, unit: 'Kg', img: 'https://images.unsplash.com/photo-1604503468506-a8da13d82791?w=300&h=300&fit=crop' },
+      { id: 20, name: 'Mie Telur', type: 'Bahan Baku', cat: 'Raw', stock: 10, unit: 'Kg', img: 'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=300&h=300&fit=crop' },
+      { id: 21, name: 'Bumbu Nasi Goreng', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=300&h=300&fit=crop' },
+      { id: 22, name: 'Bumbu Curry', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=300&h=300&fit=crop' },
+      { id: 23, name: 'Spaghetti', type: 'Bahan Baku', cat: 'Raw', stock: 10, unit: 'Kg', img: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=300&h=300&fit=crop' },
+      { id: 26, name: 'Cream Cheese', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1559598467-f8b76c8155d0?w=300&h=300&fit=crop' },
+      { id: 27, name: 'Kentang Goreng Beku', type: 'Bahan Baku', cat: 'Raw', stock: 15, unit: 'Kg', img: 'https://images.unsplash.com/photo-1576107232684-1279f390859f?w=300&h=300&fit=crop' },
+      { id: 30, name: 'Chicken Wings Beku', type: 'Bahan Baku', cat: 'Raw', stock: 10, unit: 'Kg', img: 'https://images.unsplash.com/photo-1524114664604-cd8133cd6771?w=300&h=300&fit=crop' },
+      { id: 32, name: 'Keju Cheddar', type: 'Bahan Baku', cat: 'Raw', stock: 5, unit: 'Kg', img: 'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=300&h=300&fit=crop' },
+      
+      // Food Liquid (L)
+      { id: 24, name: 'Saus Carbonara', type: 'Bahan Baku', cat: 'Saus', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1472476443507-c7a5948772fc?w=300&h=300&fit=crop' },
+      { id: 25, name: 'Saus Teriyaki', type: 'Bahan Baku', cat: 'Saus', stock: 5, unit: 'L', img: 'https://images.unsplash.com/photo-1472476443507-c7a5948772fc?w=300&h=300&fit=crop' },
+      { id: 29, name: 'Minyak Goreng', type: 'Bahan Baku', cat: 'Liquid', stock: 20, unit: 'L', img: 'https://images.unsplash.com/photo-1472476443507-c7a5948772fc?w=300&h=300&fit=crop' },
+
+      // Food Pcs (Pcs)
+      { id: 18, name: 'Telur', type: 'Bahan Baku', cat: 'Raw', stock: 100, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1587486913049-53fc88980cfc?w=300&h=300&fit=crop' },
+      { id: 28, name: 'Tahu Putih', type: 'Bahan Baku', cat: 'Raw', stock: 100, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1548943487-a2e4f43b4850?w=300&h=300&fit=crop' },
+      { id: 31, name: 'Pisang', type: 'Bahan Baku', cat: 'Raw', stock: 50, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=300&h=300&fit=crop' },
+
+      // Produk Jadi (Siap Jual) - Pcs
+      { id: 33, name: 'Croissant (Siap Jual)', type: 'Produk Jadi', cat: 'Pastry', stock: 30, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1555507036-ab1e4006aaeb?w=300&h=300&fit=crop' },
+      { id: 34, name: 'Almond Croissant (Siap Jual)', type: 'Produk Jadi', cat: 'Pastry', stock: 25, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1625938131013-e48fbb17ea87?w=300&h=300&fit=crop' },
+      { id: 35, name: 'Brownie (Siap Jual)', type: 'Produk Jadi', cat: 'Dessert', stock: 40, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1605333396914-23cb535c59ba?w=300&h=300&fit=crop' },
+      { id: 36, name: 'Tiramisu (Siap Jual)', type: 'Produk Jadi', cat: 'Dessert', stock: 30, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1571115177098-24edf2811b4f?w=300&h=300&fit=crop' },
+      { id: 37, name: 'Porsi Dimsum Ayam', type: 'Produk Jadi', cat: 'Snack', stock: 50, unit: 'Pcs', img: 'https://images.unsplash.com/photo-1519869380628-f1f413d2f2d9?w=300&h=300&fit=crop' }
+    ];
+
+    function renderInventory() {
+      const tbodyProduk = document.getElementById('inventory-table-produk'); 
+      tbodyProduk.innerHTML = '';
+      
+      const tbodyBahan = document.getElementById('inventory-table-bahan'); 
+      tbodyBahan.innerHTML = '';
+      
+      inventory.forEach(i => {
+        let displayStock = Number.isInteger(i.stock) ? i.stock : i.stock.toFixed(2);
+        let rowHtml = `
+          <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+            <td class="px-5 py-4 font-bold text-[#1B4332] cursor-pointer hover:underline" onclick="viewImage(${i.id})">
+              ${i.name}
+            </td>
+            <td class="px-5 py-4 text-gray-500">${i.cat || '-'}</td>
+            <td class="px-5 py-4 font-bold text-lg">
+              ${displayStock} <span class="text-sm font-normal text-gray-400">${i.unit}</span>
+            </td>
+            <td class="px-5 py-4">
+              <button onclick="openUpdateStock(${i.id})" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-xs font-bold border shadow-sm transition">
+                Update
+              </button>
+            </td>
+          </tr>
+        `;
+        
+        if(i.type === 'Produk Jadi') {
+          tbodyProduk.innerHTML += rowHtml; 
+        } else {
+          tbodyBahan.innerHTML += rowHtml;
+        }
+      });
+      
+      renderSmartAlerts();
+    }
+
+    function renderSmartAlerts() {
+      const container = document.getElementById('smart-alerts-container'); 
+      container.innerHTML = ''; 
+      let alertCount = 0;
+      
+      inventory.forEach(item => {
+        let status = 'Safe'; 
+        
+        if (item.unit === 'Kg') { 
+          if(item.stock <= 2) status = 'Kritis'; 
+          else if(item.stock <= 5) status = 'Ringan'; 
+        } else if (item.unit === 'Pcs') { 
+          if(item.stock <= 10) status = 'Kritis'; 
+          else if(item.stock <= 30) status = 'Ringan'; 
+        } else if (item.unit === 'L') { 
+          if(item.stock <= 5) status = 'Kritis'; 
+          else if(item.stock <= 50) status = 'Ringan'; 
+        }
+
+        if (status !== 'Safe') {
+          alertCount++; 
+          const isCrit = status === 'Kritis';
+          let displayStock = Number.isInteger(item.stock) ? item.stock : item.stock.toFixed(2);
+          
+          container.innerHTML += `
+            <div class="flex items-center justify-between p-3 ${isCrit ? 'bg-red-50 border border-red-100' : 'bg-amber-50 border border-amber-100'} rounded-xl transition-all shadow-sm">
+              <div>
+                <p class="font-bold text-sm text-gray-800">${item.name}</p>
+                <p class="text-xs text-gray-600 mt-0.5">Sisa ${displayStock} ${item.unit}</p>
+              </div>
+              <span class="text-xs ${isCrit ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'} px-3 py-1.5 rounded-full font-bold shadow-sm">
+                ${status}
+              </span>
+            </div>
+          `;
+        }
+      });
+      
+      if (alertCount === 0) {
+        container.innerHTML = `
+          <div class="flex items-center gap-2 p-3 bg-green-50 text-green-700 rounded-xl border border-green-100 shadow-sm">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> 
+            <span class="text-sm font-medium">Semua stok aman terkendali.</span>
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function submitAddItem() {
+      const name = document.getElementById('add-item-name').value;
+      const type = document.getElementById('add-item-type').value;
+      const cat = document.getElementById('add-item-cat').value;
+      const unit = document.getElementById('add-item-unit').value; 
+      const qty = parseFloat(document.getElementById('add-item-qty').value);
+      const fileInput = document.getElementById('add-item-image');
+      
+      if(!name) return alert("Nama item wajib diisi!");
+      
+      let imgSrc = 'https://via.placeholder.com/300?text=No+Image'; 
+      if (fileInput.files && fileInput.files[0]) {
+        imgSrc = URL.createObjectURL(fileInput.files[0]);
+      }
+      
+      inventory.push({ 
+        id: Date.now(), 
+        name: name, 
+        type: type, 
+        cat: cat, 
+        unit: unit, 
+        stock: isNaN(qty) ? 0 : qty, 
+        img: imgSrc 
+      });
+      
+      renderInventory(); 
+      closeModal('modal-add-item');
+      
+      document.getElementById('add-item-name').value = ''; 
+      document.getElementById('add-item-cat').value = ''; 
+      document.getElementById('add-item-qty').value = '0'; 
+      fileInput.value = '';
+    }
+
+    function viewImage(id) {
+      const item = inventory.find(i => i.id === id); 
+      document.getElementById('view-image-src').src = item.img; 
+      document.getElementById('view-image-title').textContent = item.name; 
+      openModal('modal-view-image');
+    }
+
+    function openUpdateStock(id) {
+      const item = inventory.find(i => i.id === id); 
+      document.getElementById('update-stock-id').value = item.id; 
+      document.getElementById('update-stock-name').textContent = item.name;
+      document.getElementById('update-stock-val').value = item.stock; 
+      document.getElementById('update-stock-unit').textContent = item.unit; 
+      openModal('modal-update-stock');
+    }
+
+    function saveUpdateStock() {
+      const id = parseInt(document.getElementById('update-stock-id').value);
+      const newVal = parseFloat(document.getElementById('update-stock-val').value);
+      const item = inventory.find(i => i.id === id); 
+      
+      if(item && !isNaN(newVal)) { 
+        item.stock = newVal; 
+        renderInventory(); 
+        renderMenu(); // Update menu estimation
+        closeModal('modal-update-stock'); 
+      }
+    }
+
+    // ----------------------------------------------------
+    // 6. 30 MENU ITEMS DENGAN RESEP REALISTIS (Ganti URL Gambar ke Localhost FotoMenu/)
+    // ----------------------------------------------------
+    let menuData = [
+      // ----- 10 KOPI -----
+      { 
+        id: 1, name: 'Espresso', price: 15000, category: 'Coffee', 
+        img: 'FotoMenu/Espresso.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 2, name: 'Americano', price: 20000, category: 'Coffee', 
+        img: 'FotoMenu/Americano.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 3, name: 'Cappuccino', price: 28000, category: 'Coffee', 
+        img: 'FotoMenu/Cappuccino.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 4, name: 'Cafe Latte', price: 28000, category: 'Coffee', 
+        img: 'FotoMenu/CafeLatte.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 200, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 5, name: 'Flat White', price: 25000, category: 'Coffee', 
+        img: 'FotoMenu/FlatWhite.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 3, name: 'Oat Milk', qty: 150, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 6, name: 'Mocha Latte', price: 32000, category: 'Coffee', 
+        img: 'FotoMenu/MochaLatte.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 16, name: 'Bubuk Coklat', qty: 15, unit: 'Gram' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 7, name: 'Caramel Macchiato', price: 35000, category: 'Coffee', 
+        img: 'FotoMenu/CaramelMacchiato.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 5, name: 'Sirup Karamel', qty: 20, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 8, name: 'Vanilla Latte', price: 32000, category: 'Coffee', 
+        img: 'FotoMenu/VanillaLatte.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 6, name: 'Sirup Vanilla', qty: 20, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 9, name: 'Hazelnut Latte', price: 32000, category: 'Coffee', 
+        img: 'FotoMenu/HazelnutLatte.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 7, name: 'Sirup Hazelnut', qty: 20, unit: 'Ml' },
+          { invId: 14, name: 'Cup Kertas 12oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 10, name: 'Kopi Susu Gula Aren', price: 25000, category: 'Coffee', 
+        img: 'FotoMenu/KopiSusuGulaAren.jpg', 
+        ingredients: [
+          { invId: 1, name: 'Biji Kopi Arabica', qty: 18, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 4, name: 'Gula Aren Cair', qty: 30, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+
+      // ----- 5 NON-COFFEE (DRINK) -----
+      { 
+        id: 11, name: 'Matcha Latte', price: 30000, category: 'Drink', 
+        img: 'FotoMenu/MatchaLatte.jpg', 
+        ingredients: [
+          { invId: 8, name: 'Matcha Powder', qty: 20, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 12, name: 'Taro Latte', price: 28000, category: 'Drink', 
+        img: 'FotoMenu/TaroLatte.jpg', 
+        ingredients: [
+          { invId: 9, name: 'Taro Powder', qty: 20, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 13, name: 'Red Velvet Latte', price: 28000, category: 'Drink', 
+        img: 'FotoMenu/RedVelvetLatte.jpg', 
+        ingredients: [
+          { invId: 10, name: 'Red Velvet Powder', qty: 20, unit: 'Gram' },
+          { invId: 2, name: 'Susu Segar', qty: 150, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 14, name: 'Lemon Tea', price: 20000, category: 'Drink', 
+        img: 'FotoMenu/LemonTea.jpg', 
+        ingredients: [
+          { invId: 11, name: 'Teh Hitam', qty: 5, unit: 'Gram' },
+          { invId: 13, name: 'Sirup Lemon', qty: 30, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 15, name: 'Lychee Tea', price: 25000, category: 'Drink', 
+        img: 'FotoMenu/LycheeTea.jpg', 
+        ingredients: [
+          { invId: 11, name: 'Teh Hitam', qty: 5, unit: 'Gram' },
+          { invId: 12, name: 'Sirup Lychee', qty: 30, unit: 'Ml' },
+          { invId: 15, name: 'Cup Plastik 14oz', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+
+      // ----- 5 MAKANAN BERAT (FOOD) -----
+      { 
+        id: 16, name: 'Nasi Goreng Spesial', price: 35000, category: 'Food', 
+        img: 'FotoMenu/NasiGorengSpesial.jpg', 
+        ingredients: [
+          { invId: 17, name: 'Beras Premium', qty: 200, unit: 'Gram' },
+          { invId: 18, name: 'Telur', qty: 1, unit: 'Pcs' },
+          { invId: 19, name: 'Daging Ayam', qty: 50, unit: 'Gram' },
+          { invId: 21, name: 'Bumbu Nasi Goreng', qty: 20, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 20, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 17, name: 'Mie Goreng Jawa', price: 30000, category: 'Food', 
+        img: 'FotoMenu/MieGorengJawa.jpg', 
+        ingredients: [
+          { invId: 20, name: 'Mie Telur', qty: 150, unit: 'Gram' },
+          { invId: 18, name: 'Telur', qty: 1, unit: 'Pcs' },
+          { invId: 19, name: 'Daging Ayam', qty: 50, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 20, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 18, name: 'Chicken Katsu Curry', price: 40000, category: 'Food', 
+        img: 'FotoMenu/ChickenKatsuCurry.jpg', 
+        ingredients: [
+          { invId: 17, name: 'Beras Premium', qty: 200, unit: 'Gram' },
+          { invId: 19, name: 'Daging Ayam', qty: 100, unit: 'Gram' },
+          { invId: 22, name: 'Bumbu Curry', qty: 50, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 19, name: 'Spaghetti Carbonara', price: 45000, category: 'Food', 
+        img: 'FotoMenu/SpaghettiCarbonara.jpg', 
+        ingredients: [
+          { invId: 23, name: 'Spaghetti', qty: 150, unit: 'Gram' },
+          { invId: 24, name: 'Saus Carbonara', qty: 100, unit: 'Ml' },
+          { invId: 19, name: 'Daging Ayam', qty: 50, unit: 'Gram' }
+        ] 
+      },
+      { 
+        id: 20, name: 'Rice Bowl Teriyaki', price: 42000, category: 'Food', 
+        img: 'FotoMenu/RiceBowlTeriyaki.jpg', 
+        ingredients: [
+          { invId: 17, name: 'Beras Premium', qty: 200, unit: 'Gram' },
+          { invId: 19, name: 'Daging Ayam', qty: 100, unit: 'Gram' },
+          { invId: 25, name: 'Saus Teriyaki', qty: 50, unit: 'Ml' }
+        ] 
+      },
+
+      // ----- 5 ROTI & DESSERT -----
+      { 
+        id: 21, name: 'Butter Croissant', price: 20000, category: 'Dessert', 
+        img: 'FotoMenu/ButterCroissant.jpg', 
+        ingredients: [
+          { invId: 33, name: 'Croissant (Siap Jual)', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 22, name: 'Almond Croissant', price: 25000, category: 'Dessert', 
+        img: 'FotoMenu/AlmondCroissant.jpg', 
+        ingredients: [
+          { invId: 34, name: 'Almond Croissant (Siap Jual)', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 23, name: 'New York Cheesecake', price: 35000, category: 'Dessert', 
+        img: 'FotoMenu/NewYorkCheesecake.jpg', 
+        ingredients: [
+          { invId: 26, name: 'Cream Cheese', qty: 100, unit: 'Gram' },
+          { invId: 18, name: 'Telur', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 24, name: 'Fudge Brownie', price: 25000, category: 'Dessert', 
+        img: 'FotoMenu/FudgeBrownie.jpg', 
+        ingredients: [
+          { invId: 35, name: 'Brownie (Siap Jual)', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+      { 
+        id: 25, name: 'Classic Tiramisu', price: 38000, category: 'Dessert', 
+        img: 'FotoMenu/ClassicTiramisu.jpg', 
+        ingredients: [
+          { invId: 36, name: 'Tiramisu (Siap Jual)', qty: 1, unit: 'Pcs' }
+        ] 
+      },
+
+      // ----- 5 SNACK -----
+      { 
+        id: 26, name: 'Kentang Goreng', price: 20000, category: 'Snack', 
+        img: 'FotoMenu/KentangGoreng.jpg', 
+        ingredients: [
+          { invId: 27, name: 'Kentang Goreng Beku', qty: 200, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 27, name: 'Tahu Cabe Garam', price: 22000, category: 'Snack', 
+        img: 'FotoMenu/TahuCabeGaram.jpg', 
+        ingredients: [
+          { invId: 28, name: 'Tahu Putih', qty: 5, unit: 'Pcs' },
+          { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 28, name: 'Chicken Wings', price: 35000, category: 'Snack', 
+        img: 'FotoMenu/ChickenWings.jpg', 
+        ingredients: [
+          { invId: 30, name: 'Chicken Wings Beku', qty: 250, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 29, name: 'Pisang Goreng Keju', price: 25000, category: 'Snack', 
+        img: 'FotoMenu/PisangGorengKeju.jpg', 
+        ingredients: [
+          { invId: 31, name: 'Pisang', qty: 2, unit: 'Pcs' },
+          { invId: 32, name: 'Keju Cheddar', qty: 20, unit: 'Gram' },
+          { invId: 29, name: 'Minyak Goreng', qty: 50, unit: 'Ml' }
+        ] 
+      },
+      { 
+        id: 30, name: 'Dimsum Ayam', price: 25000, category: 'Snack', 
+        img: 'FotoMenu/DimsumAyam.jpg', 
+        ingredients: [
+          { invId: 37, name: 'Porsi Dimsum Ayam', qty: 1, unit: 'Pcs' }
+        ] 
+      }
+    ];
+
+    let cart = []; 
+    let currentCat = 'All'; 
+    let currentSearch = '';
+
+    // ----------------------------------------------------
+    // 7. POS CART SYSTEM & DYNAMIC ESTIMATION LOGIC
+    // ----------------------------------------------------
+    
+    function calculateMaxPortions(menuItem, currentCart = []) {
+      if(!menuItem.ingredients || menuItem.ingredients.length === 0) return 999; 
+
+      let cartUsage = {};
+      currentCart.forEach(cartItem => {
+        if(cartItem.ingredients) {
+          cartItem.ingredients.forEach(ing => {
+            let invId = ing.invId;
+            let usage = ing.qty * cartItem.qty;
+            if(!cartUsage[invId]) cartUsage[invId] = 0;
+            cartUsage[invId] += usage;
+          });
+        }
+      });
+
+      let minPortions = Infinity;
+
+      menuItem.ingredients.forEach(ing => {
+        let invItem = inventory.find(i => i.id === ing.invId);
+        if(invItem) {
+          let availableStock = invItem.stock;
+          
+          if (invItem.unit === 'Kg' && ing.unit === 'Gram') availableStock *= 1000;
+          else if (invItem.unit === 'L' && ing.unit === 'Ml') availableStock *= 1000;
+          
+          let alreadyUsed = cartUsage[invItem.id] || 0;
+          let trulyAvailable = availableStock - alreadyUsed; 
+          
+          let possible = Math.floor(trulyAvailable / ing.qty);
+          if(possible < minPortions) minPortions = possible;
+        }
+      });
+
+      return minPortions === Infinity ? 0 : Math.max(0, minPortions);
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid'); 
+      grid.innerHTML = '';
+      
+      const filtered = menuData.filter(item => {
+        const matchCat = currentCat === 'All' || item.category === currentCat;
+        const matchSearch = item.name.toLowerCase().includes(currentSearch.toLowerCase());
+        return matchCat && matchSearch;
+      });
+
+      filtered.forEach(item => {
+        let maxPortions = calculateMaxPortions(item, cart);
+        let isSoldOut = maxPortions <= 0;
+        let opacityClass = isSoldOut ? 'opacity-50 grayscale cursor-not-allowed' : 'cursor-pointer hover:-translate-y-1 hover:shadow-md';
+        let onClickAction = isSoldOut ? '' : `onclick="addToCart(${item.id})"`;
+
+        grid.innerHTML += `
+          <div ${onClickAction} class="menu-card bg-white rounded-2xl p-3 border border-gray-100 flex flex-col items-center transition-all duration-300 ${opacityClass}">
+            <img 
+              src="${item.img}" 
+              alt="${item.name}" 
+              onerror="this.onerror=null; this.src='https://placehold.co/300x300/1B4332/FFF?text=Kiyosu+Menu';" 
+              class="aspect-square object-cover w-full rounded-xl mb-2 shadow-sm bg-gray-100"
+            >
+            <p class="font-bold text-sm text-[#1B4332] text-center w-full truncate">${item.name}</p>
+            <p class="text-[10px] ${isSoldOut ? 'bg-red-50 text-red-600 border-red-100' : 'bg-green-50 text-green-700 border-green-100'} font-bold px-2 py-0.5 rounded-full mt-1.5 border">
+              ${isSoldOut ? 'Habis (0)' : 'Est. Stok: ' + maxPortions + ' Porsi'}
+            </p>
+            <p class="text-[#D4A574] font-bold text-xs mt-1.5">Rp ${item.price.toLocaleString('id-ID')}</p>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.cat-btn').forEach(b => { 
+          b.classList.remove('bg-[#1B4332]', 'text-white', 'active'); 
+          b.classList.add('bg-white', 'text-gray-600'); 
+        });
+        e.target.classList.add('bg-[#1B4332]', 'text-white', 'active'); 
+        e.target.classList.remove('bg-white', 'text-gray-600');
+        
+        currentCat = e.target.dataset.cat; 
+        renderMenu();
+      });
+    });
+
+    document.getElementById('search-menu').addEventListener('input', (e) => { 
+      currentSearch = e.target.value; 
+      renderMenu(); 
+    });
+
+    function addToCart(id) {
+      const item = menuData.find(m => m.id === id); 
+      
+      let maxPortions = calculateMaxPortions(item, cart);
+      if (maxPortions <= 0) {
+        alert("Stok bahan tidak mencukupi untuk menambah pesanan ini!");
+        return;
+      }
+
+      const existing = cart.find(c => c.id === id);
+      if(existing) {
+        existing.qty++; 
+      } else {
+        cart.push({ ...item, qty: 1 }); 
+      }
+      renderCart();
+      renderMenu(); 
+    }
+
+    function updateCartQty(idx, delta) { 
+      if(delta > 0) {
+        let item = cart[idx];
+        let maxPortions = calculateMaxPortions(item, cart);
+        if (maxPortions <= 0) {
+            alert("Stok bahan tidak mencukupi!");
+            return;
+        }
+      }
+
+      cart[idx].qty += delta; 
+      if (cart[idx].qty <= 0) {
+        cart.splice(idx, 1); 
+      }
+      renderCart(); 
+      renderMenu(); 
+    }
+
+    function removeItemFromCart(idx) {
+      cart.splice(idx, 1);
+      renderCart();
+      renderMenu(); 
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items'); 
+      const totalEl = document.getElementById('cart-total'); 
+      const payBtn = document.getElementById('btn-pay');
+      
+      container.innerHTML = ''; 
+      let total = 0;
+
+      cart.forEach((c, idx) => {
+        const subtotal = c.price * c.qty; 
+        total += subtotal;
+        
+        container.innerHTML += `
+          <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm transition">
+            <div>
+              <p class="text-sm font-bold text-gray-800">${c.name}</p>
+              <p class="text-xs text-[#1B4332] font-semibold mt-0.5">
+                Rp ${subtotal.toLocaleString('id-ID')} 
+                <span class="text-gray-400 font-normal">(@${c.price.toLocaleString('id-ID')})</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-gray-50 p-1.5 rounded-lg border border-gray-200">
+              
+              <button onclick="removeItemFromCart(${idx})" class="w-7 h-7 flex items-center justify-center bg-red-50 text-red-500 rounded-md hover:bg-red-100 transition shadow-sm" title="Hapus Item">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+
+              ${c.qty > 1 ? `
+                <button onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 flex items-center justify-center bg-white border border-gray-200 text-gray-700 rounded-md font-bold hover:bg-gray-100 transition shadow-sm">-</button>
+              ` : ''}
+              
+              <span class="w-6 text-center text-sm font-bold text-gray-800">${c.qty}</span>
+              
+              <button onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 flex items-center justify-center bg-[#1B4332] text-white rounded-md font-bold hover:bg-[#143728] transition shadow-sm">+</button>
+            </div>
+          </div>
+        `;
+      });
+      
+      totalEl.textContent = `Rp ${total.toLocaleString('id-ID')}`; 
+      payBtn.disabled = cart.length === 0; 
+      lucide.createIcons();
+    }
+
+    function processPay() {
+      if(cart.length === 0) return;
+      
+      const receiptContainer = document.getElementById('receipt-content'); 
+      receiptContainer.innerHTML = ''; 
+      let total = 0;
+      
+      cart.forEach(c => {
+        total += (c.price * c.qty);
+        receiptContainer.innerHTML += `
+          <div class="flex justify-between border-b border-dashed pb-1">
+            <span>${c.name} (x${c.qty})</span>
+            <span class="font-medium">Rp ${(c.price * c.qty).toLocaleString('id-ID')}</span>
+          </div>
+        `;
+      });
+      
+      receiptContainer.innerHTML += `
+        <div class="flex justify-between pt-2 font-bold text-lg text-[#1B4332] mt-2">
+          <span>TOTAL</span>
+          <span>Rp ${total.toLocaleString('id-ID')}</span>
+        </div>
+      `;
+      openModal('modal-receipt');
+    }
+
+    // ----------------------------------------------------
+    // 8. AUTO-DEDUCTION ALGORITHM PADA SAAT PEMBAYARAN
+    // ----------------------------------------------------
+    function confirmPayment() {
+      closeModal('modal-receipt');
+      let total = cart.reduce((sum, c) => sum + (c.price * c.qty), 0);
+      document.getElementById('success-amount').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+      openModal('modal-success');
+      
+      cart.forEach(cartItem => {
+        if(cartItem.ingredients && cartItem.ingredients.length > 0) {
+          cartItem.ingredients.forEach(ing => {
+            let invItem = inventory.find(i => i.id === ing.invId);
+            
+            if(invItem) {
+              let totalDeduction = ing.qty * cartItem.qty; 
+              if (invItem.unit === 'Kg' && ing.unit === 'Gram') { 
+                invItem.stock -= (totalDeduction / 1000); 
+              } else if (invItem.unit === 'L' && ing.unit === 'Ml') { 
+                invItem.stock -= (totalDeduction / 1000); 
+              } else { 
+                invItem.stock -= totalDeduction; 
+              } 
+            }
+          });
+        }
+      });
+      
+      renderInventory(); 
+      
+      const savedCart = JSON.parse(JSON.stringify(cart)).map(c => ({...c, refundQty: 0}));
+      const newOrder = { 
+        id: '#ORD' + Math.floor(Math.random() * 9000 + 1000), 
+        time: new Date(), 
+        total: total, 
+        cartDetail: savedCart, 
+        status: 'Success', 
+        refundNote: '-' 
+      };
+      
+      orderHistory.unshift(newOrder); 
+      renderRefundHistory(); 
+      updateDashboard(); 
+      
+      cart = []; 
+      renderCart();
+      renderMenu(); 
+    }
+
+    function closeSuccess() { 
+      closeModal('modal-success'); 
+    }
+
+    // ----------------------------------------------------
+    // 9. ADVANCED REFUND SYSTEM WITH REVERSE-DEDUCTION (AUTO-RESTOCK)
+    // ----------------------------------------------------
+    let currentRefundOrderId = null;
+
+    function renderRefundHistory() {
+      const tbody = document.getElementById('refund-table'); 
+      tbody.innerHTML = '';
+      
+      orderHistory.forEach(o => {
+        const timeStr = o.time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+        const dateStr = o.time.toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
+        let statusClass = 'bg-green-100 text-green-700';
+        
+        if(o.status === 'Full Refund') statusClass = 'bg-red-100 text-red-600';
+        if(o.status === 'Partial Refund') statusClass = 'bg-amber-100 text-amber-700';
+        
+        tbody.innerHTML += `
+          <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+            <td class="px-5 py-4 font-bold text-gray-800">${o.id}</td>
+            <td class="px-5 py-4 text-gray-500">${dateStr}, ${timeStr}</td>
+            <td class="px-5 py-4 font-medium">Rp ${o.total.toLocaleString('id-ID')}</td>
+            <td class="px-5 py-4 text-xs text-gray-500 max-w-[150px] truncate">${o.refundNote}</td>
+            <td class="px-5 py-4">
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">${o.status}</span>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function proceedToReceiptSelection() {
+      closeModal('modal-confirm-refund'); 
+      openModal('modal-select-receipt');
+      
+      const container = document.getElementById('receipt-list-container'); 
+      container.innerHTML = '';
+      
+      const refundableOrders = orderHistory.filter(o => o.status === 'Success' || o.status === 'Partial Refund');
+      
+      if(refundableOrders.length === 0) { 
+        container.innerHTML = '<p class="text-center text-gray-500 mt-10">Tidak ada struk yang tersedia.</p>'; 
+        return; 
+      }
+
+      refundableOrders.forEach(o => {
+        const timeStr = o.time.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'});
+        const itemsStr = o.cartDetail.map(c => `${c.name} (${c.qty})`).join(', ');
+        
+        container.innerHTML += `
+          <div class="flex justify-between items-center bg-gray-50 p-4 rounded-xl border border-gray-200 transition hover:border-[#1B4332]/30">
+            <div>
+              <p class="font-bold text-[#1B4332]">${o.id} <span class="text-xs font-normal text-gray-500 ml-2">${timeStr}</span></p>
+              <p class="text-sm text-gray-600 mt-1 truncate max-w-[200px]">${itemsStr}</p>
+            </div>
+            <div class="text-right">
+              <p class="font-bold text-lg mb-2">Rp ${o.total.toLocaleString('id-ID')}</p>
+              <button onclick="openRefundDetail('${o.id}')" class="bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 px-4 py-1.5 rounded-lg text-sm font-bold transition">
+                Detail Refund
+              </button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openRefundDetail(orderId) {
+      const order = orderHistory.find(o => o.id === orderId); 
+      const diffHours = Math.abs(new Date() - order.time) / 36e5;
+      
+      if (diffHours > 4) {
+        return alert("REFUND DITOLAK!\nPesanan ini sudah melewati batas waktu 4 jam.");
+      }
+
+      currentRefundOrderId = orderId; 
+      document.getElementById('refund-detail-title').textContent = `Detail Refund ${orderId}`; 
+      document.getElementById('refund-note').value = order.refundNote === '-' ? '' : order.refundNote;
+      
+      const container = document.getElementById('refund-item-list'); 
+      container.innerHTML = ''; 
+      let hasRefundable = false;
+
+      order.cartDetail.forEach((item, index) => {
+        const availableQty = item.qty - item.refundQty; 
+        if (availableQty > 0) hasRefundable = true;
+        
+        container.innerHTML += `
+          <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-gray-200 shadow-sm transition">
+            <div>
+              <p class="font-bold text-[#1B4332] text-sm">${item.name}</p>
+              <p class="text-xs text-gray-500 mt-0.5">
+                Harga: Rp ${item.price.toLocaleString('id-ID')} | Sisa bisa direfund: <span class="font-bold text-gray-700">${availableQty}</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-1 bg-gray-50 p-1 rounded-lg border border-gray-200 ${availableQty === 0 ? 'opacity-50' : ''}">
+                <button onclick="updateRefundQty(${index}, -1, ${availableQty})" class="w-7 h-7 flex items-center justify-center bg-white border border-gray-200 rounded-md text-gray-700 font-bold hover:bg-gray-100 transition" ${availableQty === 0 ? 'disabled' : ''}>-</button>
+                <span id="refund-display-${index}" class="w-6 text-center font-bold text-gray-400 text-sm">0</span>
+                <input type="hidden" id="refund-input-${index}" value="0">
+                <button onclick="updateRefundQty(${index}, 1, ${availableQty})" class="w-7 h-7 flex items-center justify-center bg-[#1B4332] text-white rounded-md font-bold hover:bg-[#143728] transition" ${availableQty === 0 ? 'disabled' : ''}>+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      
+      if (!hasRefundable) {
+        return alert("Semua item pada pesanan ini sudah direfund sepenuhnya.");
+      }
+      
+      closeModal('modal-select-receipt'); 
+      openModal('modal-refund-detail');
+    }
+
+    function updateRefundQty(index, delta, maxQty) {
+      const input = document.getElementById(`refund-input-${index}`); 
+      const display = document.getElementById(`refund-display-${index}`);
+      
+      if (!input || !display) return;
+      
+      let currentVal = parseInt(input.value) || 0; 
+      currentVal += delta;
+      
+      if (currentVal < 0) currentVal = 0; 
+      if (currentVal > maxQty) currentVal = maxQty;
+      
+      input.value = currentVal; 
+      display.textContent = currentVal;
+      
+      if (currentVal > 0) {
+        display.classList.replace('text-gray-400', 'text-red-600'); 
+      } else {
+        display.classList.replace('text-red-600', 'text-gray-400'); 
+      }
+    }
+
+    function submitRefund() {
+      const order = orderHistory.find(o => o.id === currentRefundOrderId); 
+      const note = document.getElementById('refund-note').value.trim();
+      
+      if(!note) return alert("Mohon isi Catatan / Alasan Refund!");
+      
+      let totalQtyRefundedNow = 0; 
+      let totalValueRefundedNow = 0;
+
+      order.cartDetail.forEach((item, index) => {
+        const input = document.getElementById(`refund-input-${index}`);
+        if(input) {
+          const qtyToRefund = parseInt(input.value) || 0;
+          if(qtyToRefund > 0) { 
+            item.refundQty += qtyToRefund; 
+            totalQtyRefundedNow += qtyToRefund; 
+            totalValueRefundedNow += (qtyToRefund * item.price); 
+            
+            if (item.ingredients && item.ingredients.length > 0) {
+              item.ingredients.forEach(ing => {
+                let invItem = inventory.find(i => i.id === ing.invId);
+                if (invItem) {
+                  let totalRestock = ing.qty * qtyToRefund; 
+                  
+                  if (invItem.unit === 'Kg' && ing.unit === 'Gram') { 
+                    invItem.stock += (totalRestock / 1000); 
+                  } else if (invItem.unit === 'L' && ing.unit === 'Ml') { 
+                    invItem.stock += (totalRestock / 1000); 
+                  } else { 
+                    invItem.stock += totalRestock; 
+                  }
+                }
+              });
+            }
+          }
+        }
+      });
+
+      if(totalQtyRefundedNow === 0) {
+        return alert("Pilih minimal 1 item untuk di-refund (ubah angka Qty)!");
+      }
+      
+      order.refundNote = note;
+      const totalItemsOriginal = order.cartDetail.reduce((sum, item) => sum + item.qty, 0); 
+      const totalItemsRefunded = order.cartDetail.reduce((sum, item) => sum + item.refundQty, 0);
+      
+      order.status = (totalItemsRefunded === totalItemsOriginal) ? 'Full Refund' : 'Partial Refund';
+      
+      alert(`Refund Berhasil!\nDana yang harus dikembalikan ke pelanggan: Rp ${totalValueRefundedNow.toLocaleString('id-ID')}`);
+      closeModal('modal-refund-detail'); 
+      renderRefundHistory();
+      
+      updateDashboard(); 
+      renderInventory(); 
+      renderMenu(); 
+    }
+
+    // ----------------------------------------------------
+    // 10. INITIALIZATION CALLS
+    // ----------------------------------------------------
+    updateDashboard(); 
+    renderMenu(); 
+    renderInventory(); 
+    renderRefundHistory(); 
+    lucide.createIcons();
+    
+  </script>
+</body>
+</html>
